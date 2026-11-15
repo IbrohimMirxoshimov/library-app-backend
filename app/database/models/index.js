@@ -21,6 +21,7 @@ db.Sms = require("./Sms");
 db.SmsBulk = require("./SmsBulk");
 db.Device = require("./Device");
 db.UserLocation = require("./UserLocation");
+db.Donation = require("./Donation");
 
 // relations
 db.User.hasMany(db.Rent);
@@ -127,6 +128,9 @@ db.Device.belongsTo(db.Location);
 
 db.Device.hasMany(db.Sms);
 db.Sms.belongsTo(db.Device);
+
+db.Location.hasMany(db.Donation);
+db.Donation.belongsTo(db.Location);
 
 db.User.belongsToMany(db.Location, {
 	through: db.UserLocation,
