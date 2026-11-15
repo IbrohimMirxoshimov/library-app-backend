@@ -18,6 +18,7 @@ const towns = require("./routes/towns");
 const stats = require("./routes/stats");
 const gateway = require("./routes/gateway");
 const files = require("./routes/files");
+const donations = require("./routes/donations");
 
 module.exports = () => {
 	const main = Router();
@@ -41,6 +42,7 @@ module.exports = () => {
 	stats(main);
 	gateway(main);
 	files(main);
+	donations(main);
 
 	return main;
 };
