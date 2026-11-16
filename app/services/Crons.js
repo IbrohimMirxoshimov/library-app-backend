@@ -47,10 +47,7 @@ function getTime(rent) {
 }
 
 function getBookName(rent) {
-	if (!rent.stock.book) {
-		console.log(rent);
-	}
-	return rent.stock.book.name;
+	return rent.stock.book?.name ?? "Noma'lum kitob";
 }
 
 function makeContent(rents) {
@@ -177,6 +174,8 @@ const Crons = {
 							as: "book",
 							model: Book,
 							attributes: ["name"],
+							// O'chirilgan kitobning eski ijarasi qaytarilsa ham hisobot yiqilmasin
+							paranoid: false,
 						},
 					},
 					order: [["updatedAt", "ASC"]],
