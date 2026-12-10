@@ -5,6 +5,7 @@ const { verifyCode } = require("./Verification");
 const jwt = require("jsonwebtoken");
 const config = require("../config");
 const Location = require("../database/models/Location.js");
+const { isStaff } = require("./ReaderLibrary");
 
 function generateToken(user) {
 	return jwt.sign(
@@ -45,7 +46,8 @@ module.exports = {
 
 		const validPassword =
 			userRecord.password === password ||
-			userRecord.passportId === password;
+			// passport boshqa xodimlarga ko'rinadi, shuning uchun xodim faqat parol bilan kiradi
+			(!isStaff(userRecord) && userRecord.passportId === password);
 
 		if (validPassword) {
 			const user = { ...userRecord };

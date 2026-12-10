@@ -32,10 +32,15 @@ const userAttributes = (owner) => {
 };
 
 function removeRolesFromBody(req) {
+	// owner huquqi API orqali hech kimga berilmaydi
+	delete req.body.owner;
+
 	if (!req.user.owner) {
+		delete req.body.username;
 		delete req.body.password;
 		delete req.body.moderator;
 		delete req.body.librarian;
+		delete req.body.libraryId;
 	}
 }
 

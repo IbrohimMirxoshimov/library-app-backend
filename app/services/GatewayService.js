@@ -255,73 +255,48 @@ const GatewayService = {
 	/**
 	 * Pending SMS larni paginated olish.
 	 * Android app bu API orqali draft SMS larni oladi va birma-bir yuboradi.
-	 * Agar draft SMS yo'q bo'lsa, 1 soatdan ko'proq vaqt o'tgan pending SMS larni qaytaradi.
+	 * Faqat oxirgi 24 soatda yaratilganlari yuboriladi.
 	 */
 	async getPendingSms(deviceId, userId, page = 1, size = 10) {
-		const offset = (page - 1) * size;
-
-		// Avval draft SMS larni qidiramiz
-		const { rows } = await Sms.findAndCountAll({
+		// olingan SMS lar pending ga o'tib ro'yxatdan chiqadi, shuning uchun offset
+		// ishlatilmaydi - aks holda har sahifada `size` ta SMS o'tkazib yuboriladi
+		const { count, rows } = await Sms.findAndCountAll({
 			where: {
 				userId: userId,
 				status: SmsStatusEnum.draft,
 				provider: SmsProviderType.gateway,
-				createdAt: {
+				// sms jadvalida createdAt yo'q; draft uchun updatedAt = yaratilgan vaqt
+				updatedAt: {
 					[Op.gte]: new Date(Date.now() - 24 * 60 * 60 * 1000),
 				},
 			},
-			order: [["updatedAt", "ASC"]],
+			order: [
+				["updatedAt", "ASC"],
+				["id", "ASC"],
+			],
 			limit: size,
-			offset,
 		});
-		console.log({ l: rows.length });
 
-		// const uniquePhones = [...new Set(rows.map((s) => s.phone))];
-
-		// 3. Shu raqamlar bo'yicha overdue rentlarni tekshiramiz
-		// const overdueUsersWithRent = await sequelize.query(
-		// 	`SELECT DISTINCT u.phone
-		// 	FROM users u
-		// 	INNER JOIN rents r ON u.id = r."userId"
-		// 	WHERE u.phone IN (:phones)
-		// 	  AND r."returnedAt" IS NULL
-		// 	  AND r."returningDate" < NOW()
-		// 	  AND r."deletedAt" IS NULL
-		// 	  AND u."deletedAt" IS NULL
-		// 	`,
-		// 	{
-		// 		replacements: { phones: uniquePhones },
-		// 		type: sequelize.QueryTypes.SELECT,
-		// 	}
-		// );
-
-		// const validPhones = overdueUsersWithRent.map((u) => u.phone);
-
-		// 4. Faqat overdue renti bor SMS larni ajratamiz
-		const filteredDraftSms = rows;
-		// .filter((sms) =>
-		// 	validPhones.includes(sms.phone)
-		// );
-
-		// SMS larni deviceId bilan yangilaymiz
-		const smsIds = filteredDraftSms.map((sms) => sms.id);
-		console.log({ deviceId, userId, idsl: smsIds.length });
-
-		if (smsIds.length > 0) {
+		if (rows.length > 0) {
 			await Sms.update(
-				{ status: SmsStatusEnum.pending },
-				{ where: { id: smsIds } }
+				{ status: SmsStatusEnum.pending, deviceId },
+				{ where: { id: rows.map((sms) => sms.id) } }
 			);
 		}
 
+		const previousPages = Math.max(page - 1, 0);
+
 		return {
-			items: filteredDraftSms.map((sms) => ({
+			items: rows.map((sms) => ({
 				id: sms.id.toString(),
 				phone: "+998" + sms.phone,
 				text: sms.text,
 			})),
 			page,
 			size,
+			totalElements: previousPages * size + count,
+			totalPages: previousPages + Math.ceil(count / size),
+			last: rows.length >= count,
 		};
 	},
 
