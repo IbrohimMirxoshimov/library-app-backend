@@ -53,8 +53,9 @@ async function setLibraryFields(userId, locationId, fields, options = {}) {
 // kitobxonlar (plain obyektlar) ga berilgan kutubxonadagi qiymatlarni qo'yadi.
 // libraryId bo'lmasa (owner) har birining asosiy kutubxonasi olinadi.
 // otherLibraryBlocks - boshqa kutubxonalardagi bloklar (ogohlantirish uchun)
+// xodimlarga ham qo'yiladi: UI dagi status doim user_locations.status
 async function applyLibraryFields(users, libraryId) {
-	const readers = users.filter((u) => u && !isStaff(u));
+	const readers = users.filter(Boolean);
 	if (!readers.length) return users;
 
 	const links = await UserLocation.findAll({

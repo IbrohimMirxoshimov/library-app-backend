@@ -15,7 +15,6 @@ const { searchWhere, searchRankOrder } = require("../utils/search");
 const { upperCaseAndClearOtherChars } = require("../utils/string");
 const UserStatus = require("../constants/UserStatus");
 const {
-	isStaff,
 	takeLibraryFields,
 	setLibraryFields,
 	applyLibraryFields,
@@ -130,13 +129,10 @@ function linkedToLibraryWhere(libraryId) {
 	};
 }
 
-// body dan kutubxona maydonlarini ajratadi. xodimda faqat status users da qoladi
-function splitLibraryFields(body, target) {
-	const fields = takeLibraryFields(body);
-	if (!isStaff(target)) return fields;
-
-	if (fields.status !== undefined) body.status = fields.status;
-	return {};
+// body dan kutubxona maydonlarini ajratadi. hamma (xodim ham) uchun
+// user_locations ga yoziladi, users.status UI dan o'zgarmaydi
+function splitLibraryFields(body) {
+	return takeLibraryFields(body);
 }
 
 // filters.status / filters.verified -> user_locations bo'yicha shart (filters dan o'chiriladi).
@@ -258,8 +254,8 @@ const UserController = {
 
 			await addressReference(user);
 
-			// blok, balans, izoh, verified - kutubxonaga bog'liq (xodimlarda faqat users.status)
-			const libraryFields = splitLibraryFields(user, user);
+			// blok, balans, izoh, verified - kutubxonaga bog'liq (user_locations)
+			const libraryFields = splitLibraryFields(user);
 
 			const result = await User.create(user);
 			await setLibraryFields(result.id, result.locationId, libraryFields);
@@ -405,8 +401,7 @@ const UserController = {
 			if (!existing) return res.json({ message: "Not found" }).status(404);
 
 			// blok, balans, izoh, verified - joriy kutubxonadagi ulanishga yoziladi
-			// (xodimlarda faqat users.status)
-			const libraryFields = splitLibraryFields(user, existing);
+			const libraryFields = splitLibraryFields(user);
 
 			// asosiy kutubxona (locationId) tahrirda o'zgarmaydi. kitobxon
 			// boshqa kutubxonalarga user_locations orqali ulanadi
